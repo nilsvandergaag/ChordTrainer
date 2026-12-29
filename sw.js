@@ -1,4 +1,4 @@
-const CACHE_NAME = 'chord-quiz-v1';
+const CACHE_NAME = 'chord-quiz-v2';
 const ASSETS = [
   './',
   './index.html',
@@ -23,8 +23,21 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
+// Network first, so new versions show up right away; fall back to the cache when offline.
+// 'no-cache' revalidates with the server instead of trusting the browser's HTTP cache.
 self.addEventListener('fetch', (event) => {
+  const { request } = event;
+  if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
+
   event.respondWith(
-    caches.match(event.request).then((cached) => cached || fetch(event.request))
+    fetch(request, { cache: 'no-cache' })
+      .then((response) => {
+        if (response.ok) {
+          const copy = response.clone();
+          event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)));
+        }
+        return response;
+      })
+      .catch(async () => (await caches.match(request, { ignoreSearch: true })) || Response.error())
   );
 });
