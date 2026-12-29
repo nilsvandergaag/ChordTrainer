@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#14151a">
+<title>Chord Note Quiz</title>
+<link rel="manifest" href="manifest.json">
+<style>
+  :root {
+    --bg: #14151a;
+    --panel: #1e2028;
+    --panel2: #262832;
+    --text: #f0f1f5;
+    --muted: #9a9cab;
+    --accent: #5b8cff;
+    --good: #3ddc84;
+    --bad: #ff5d5d;
+    --border: #33354a;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; height: 100%;
+    background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior: none;
+  }
+  #app {
+    max-width: 480px;
+    margin: 0 auto;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    padding: env(safe-area-inset-top) 16px env(safe-area-inset-bottom);
+  }
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 0 8px;
+  }
+  header h1 { font-size: 18px; margin: 0; font-weight: 600; letter-spacing: 0.2px; }
+  .iconbtn {
+    background: var(--panel); border: 1px solid var(--border); color: var(--text);
+    border-radius: 12px; width: 42px; height: 42px; font-size: 18px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+  }
+  .tabs { display: flex; gap: 8px; margin: 8px 0 16px; }
+  .tab {
+    flex: 1; text-align: center; padding: 10px; border-radius: 12px;
+    background: var(--panel); color: var(--muted); font-size: 14px; cursor: pointer;
+    border: 1px solid var(--border);
+  }
+  .tab.active { background: var(--accent); color: white; border-color: var(--accent); }
+
+  .view { display: none; flex: 1; flex-direction: column; }
+  .view.active { display: flex; }
+
+  .quiz-card {
+    background: var(--panel); border-radius: 20px; padding: 28px 20px;
+    text-align: center; border: 1px solid var(--border);
+  }
+  .prompt-label { color: var(--muted); font-size: 13px; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+  .chord-name { font-size: 56px; font-weight: 700; margin: 4px 0 24px; }
+
+  .answer-row { display: flex; gap: 8px; }
+  input#answerInput {
+    flex: 1; font-size: 20px; padding: 14px 16px; border-radius: 14px;
+    border: 1px solid var(--border); background: var(--panel2); color: var(--text);
+    outline: none;
+  }
+  input#answerInput:focus { border-color: var(--accent); }
+  .btn {
+    font-size: 16px; font-weight: 600; padding: 14px 20px; border-radius: 14px;
+    border: none; cursor: pointer; background: var(--accent); color: white;
+  }
+  .btn.secondary { background: var(--panel2); color: var(--text); border: 1px solid var(--border); }
+  .btn.block { width: 100%; margin-top: 14px; }
+  .btn:disabled { opacity: 0.5; }
+
+  .hint { color: var(--muted); font-size: 13px; margin-top: 10px; }
+
+  .feedback {
+    margin-top: 18px; border-radius: 16px; padding: 16px; font-size: 15px;
+    border: 1px solid var(--border); display: none;
+  }
+  .feedback.show { display: block; }
+  .feedback.correct { background: rgba(61,220,132,0.1); border-color: var(--good); }
+  .feedback.wrong { background: rgba(255,93,93,0.1); border-color: var(--bad); }
+  .feedback .big {
+    font-size: 18px; font-weight: 700; margin-bottom: 8px;
+  }
+  .feedback.correct .big { color: var(--good); }
+  .feedback.wrong .big { color: var(--bad); }
+  .note-chip {
+    display: inline-block; padding: 4px 10px; border-radius: 999px; margin: 3px 4px 0 0;
+    font-size: 13px; font-weight: 600; border: 1px solid var(--border);
+  }
+  .note-chip.ok { background: rgba(61,220,132,0.15); border-color: var(--good); color: var(--good); }
+  .note-chip.missing { background: rgba(255,93,93,0.15); border-color: var(--bad); color: var(--bad); }
+  .note-chip.extra { background: rgba(255,186,73,0.15); border-color: #ffba49; color: #ffba49; }
+
+  .stats-summary { display: flex; gap: 10px; margin-bottom: 16px; }
+  .stat-box {
+    flex: 1; background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+    padding: 14px; text-align: center;
+  }
+  .stat-box .num { font-size: 22px; font-weight: 700; }
+  .stat-box .lbl { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+  table.chord-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  table.chord-table th, table.chord-table td {
+    text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--border);
+  }
+  table.chord-table th { color: var(--muted); font-weight: 500; font-size: 12px; text-transform: uppercase; }
+  .acc-bar { height: 6px; border-radius: 4px; background: var(--panel2); overflow: hidden; margin-top: 4px; }
+  .acc-bar-fill { height: 100%; background: var(--good); }
+
+  .settings-section { background: var(--panel); border: 1px solid var(--border); border-radius: 16px; padding: 16px; margin-bottom: 16px; }
+  .settings-section h2 { font-size: 14px; margin: 0 0 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+  .chip-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip-toggle {
+    padding: 8px 14px; border-radius: 999px; border: 1px solid var(--border);
+    background: var(--panel2); color: var(--text); font-size: 14px; cursor: pointer;
+  }
+  .chip-toggle.on { background: var(--accent); border-color: var(--accent); color: white; }
+  .chip-toggle.disabled { opacity: 0.4; cursor: not-allowed; }
+  .row-between { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; }
+  .muted { color: var(--muted); font-size: 13px; }
+  .danger-btn { background: transparent; border: 1px solid var(--bad); color: var(--bad); }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>🎸 Chord Note Quiz</h1>
+    <button class="iconbtn" id="settingsBtn">⚙︎</button>
+  </header>
+
+  <div class="tabs">
+    <div class="tab active" data-view="quiz">Quiz</div>
+    <div class="tab" data-view="stats">Progress</div>
+  </div>
+
+  <!-- QUIZ VIEW -->
+  <section class="view active" id="view-quiz">
+    <div class="quiz-card">
+      <div class="prompt-label">Which notes are in</div>
+      <div class="chord-name" id="chordName">—</div>
+      <div class="answer-row">
+        <input id="answerInput" type="text" placeholder="e.g. C E G" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false">
+      </div>
+      <div class="hint">Separate notes with spaces or commas. Order doesn't matter.</div>
+      <button class="btn block" id="submitBtn">Check</button>
+
+      <div class="feedback" id="feedback">
+        <div class="big" id="feedbackTitle"></div>
+        <div id="feedbackChips"></div>
+      </div>
+      <button class="btn block secondary" id="nextBtn" style="display:none;">Next chord →</button>
+    </div>
+  </section>
+
+  <!-- STATS VIEW -->
+  <section class="view" id="view-stats">
+    <div class="stats-summary">
+      <div class="stat-box"><div class="num" id="statAttempts">0</div><div class="lbl">Attempts</div></div>
+      <div class="stat-box"><div class="num" id="statAccuracy">—</div><div class="lbl">Accuracy</div></div>
+      <div class="stat-box"><div class="num" id="statWeak">—</div><div class="lbl">Weakest chord</div></div>
+    </div>
+    <table class="chord-table" id="statsTable">
+      <thead><tr><th>Chord</th><th>Attempts</th><th>Accuracy</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <button class="btn block danger-btn" id="resetStatsBtn">Reset progress</button>
+  </section>
+
+  <!-- SETTINGS VIEW (overlay) -->
+  <section class="view" id="view-settings">
+    <div class="settings-section">
+      <h2>Chord types</h2>
+      <div class="chip-grid" id="chordTypeChips"></div>
+      <div class="muted" style="margin-top:10px;">More types (minor, 7ths, sus, etc.) coming soon.</div>
+    </div>
+    <div class="settings-section">
+      <h2>Root notes</h2>
+      <div class="chip-grid" id="rootChips"></div>
+    </div>
+    <button class="btn block" id="closeSettingsBtn">Done</button>
+  </section>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
