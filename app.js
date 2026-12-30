@@ -158,6 +158,7 @@ function newQuestion() {
   submitBtn.style.display = 'block';
   input.value = '';
   input.disabled = false;
+  document.getElementById('notePad').classList.remove('answered');
 
   if (!current) {
     chordNameEl.textContent = '—';
@@ -168,7 +169,7 @@ function newQuestion() {
   submitBtn.disabled = false;
   chordNameEl.textContent = chordSymbol(current.root, current.type);
   input.placeholder = 'e.g. C E G';
-  setTimeout(() => input.focus(), 50);
+  if (!isTouch) setTimeout(() => input.focus(), 50);
 }
 
 function submitAnswer() {
@@ -217,6 +218,7 @@ function submitAnswer() {
   document.getElementById('submitBtn').style.display = 'none';
   document.getElementById('nextBtn').style.display = 'block';
   input.disabled = true;
+  document.getElementById('notePad').classList.add('answered');
   answered = true;
 }
 
@@ -225,6 +227,41 @@ function makeChip(text, cls) {
   span.className = 'note-chip ' + cls;
   span.textContent = text;
   return span;
+}
+
+// ---------- On-screen note keys (touch devices) ----------
+
+// Android shows an autofill bar (passwords, cards, addresses) above its keyboard that a page can't
+// turn off. A read-only input never opens the keyboard, so touch devices get their own keys instead.
+const isTouch = window.matchMedia('(pointer: coarse)').matches;
+
+const NOTE_KEYS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', '#', '♭', '⌫'];
+const KEY_LABELS = { '#': 'Sharp', '♭': 'Flat', '⌫': 'Delete' };
+
+function pressNoteKey(key) {
+  if (answered) return;
+  const input = document.getElementById('answerInput');
+  const text = input.value;
+  if (key === '⌫') input.value = text.slice(0, -1).trimEnd();
+  else if (key === '#' || key === '♭') {
+    if (text) input.value = text + (key === '#' ? '#' : 'b');
+  } else input.value = text ? text + ' ' + key : key; // a letter always starts a new note
+}
+
+function setupNotePad() {
+  if (!isTouch) return;
+  document.documentElement.classList.add('touch');
+  document.getElementById('answerInput').readOnly = true;
+  const pad = document.getElementById('notePad');
+  NOTE_KEYS.forEach(key => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'note-key';
+    btn.textContent = key;
+    if (KEY_LABELS[key]) btn.setAttribute('aria-label', KEY_LABELS[key]);
+    btn.addEventListener('click', () => pressNoteKey(key));
+    pad.appendChild(btn);
+  });
 }
 
 // ---------- Stats view ----------
@@ -340,6 +377,7 @@ document.getElementById('resetStatsBtn').addEventListener('click', () => {
 
 // ---------- Init ----------
 
+setupNotePad();
 newQuestion();
 
 // Register service worker for offline use (optional, fails silently if unsupported).

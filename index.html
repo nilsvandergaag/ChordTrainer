@@ -78,6 +78,17 @@
   .btn.block { width: 100%; margin-top: 14px; }
   .btn:disabled { opacity: 0.5; }
 
+  /* On-screen note keys, shown on touch devices instead of the system keyboard. */
+  .note-pad { display: none; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 12px; }
+  .touch .note-pad { display: grid; }
+  .touch .note-pad.answered, .touch .hint { display: none; }
+  .note-key {
+    height: 52px; padding: 0; font-size: 20px; font-weight: 600; border-radius: 12px;
+    border: 1px solid var(--border); background: var(--panel2); color: var(--text);
+    cursor: pointer; touch-action: manipulation; user-select: none;
+  }
+  .note-key:active { background: var(--accent); }
+
   .hint { color: var(--muted); font-size: 13px; margin-top: 10px; }
 
   .feedback {
@@ -150,6 +161,7 @@
       <div class="answer-row">
         <input id="answerInput" type="text" placeholder="e.g. C E G" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false">
       </div>
+      <div class="note-pad" id="notePad"></div>
       <div class="hint">Separate notes with spaces or commas. Order doesn't matter.</div>
       <button class="btn block" id="submitBtn">Check</button>
 
